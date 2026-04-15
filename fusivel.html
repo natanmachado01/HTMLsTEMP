@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Elétrico</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d0d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    /* ─── Panel ─── */
+    .panel {
+      position: relative;
+      background: linear-gradient(160deg, #1e1e1e 0%, #181818 100%);
+      border: 3px solid #3d3d3d;
+      border-radius: 8px;
+      padding: 24px 28px 20px;
+      width: 760px;
+      box-shadow:
+        0 0 0 1px #4a4a4a,
+        0 24px 64px rgba(0,0,0,0.85),
+        inset 0 1px 0 rgba(255,255,255,0.04),
+        inset 0 -1px 0 rgba(0,0,0,0.4);
+    }
+
+    /* Corner screws */
+    .screw {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #666, #2a2a2a);
+      border: 1px solid #555;
+    }
+    .screw::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-top: 1px solid #888;
+      border-radius: 50%;
+      transform: rotate(45deg);
+    }
+    .screw-tl { top: 10px; left: 10px; }
+    .screw-tr { top: 10px; right: 10px; }
+    .screw-bl { bottom: 10px; left: 10px; }
+    .screw-br { bottom: 10px; right: 10px; }
+
+    /* ─── Header ─── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .h-title {
+      font-size: 10px;
+      color: #555;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .h-warning {
+      font-size: 9px;
+      color: #7a3a00;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .h-reset {
+      background: none;
+      border: 1px solid #333;
+      color: #444;
+      font-family: inherit;
+      font-size: 9px;
+      letter-spacing: 2px;
+      padding: 4px 10px;
+      cursor: pointer;
+      border-radius: 2px;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+    .h-reset:hover { border-color: #666; color: #888; }
+
+    /* ─── Main row ─── */
+    .main-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* ─── Inputs ─── */
+    .inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+    .input-row {
+      display: flex;
+      align-items: center;
+    }
+    .in-badge {
+      background: #0a0a0a;
+      border: 1px solid #663300;
+      color: #ff8c00;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 3px 0 0 3px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+    .in-wire {
+      width: 24px;
+      height: 3px;
+      background: linear-gradient(90deg, #cc6600, #ff8c00);
+    }
+
+    /* ─── Breakers box ─── */
+    .breakers-box {
+      flex: 1;
+      background: #131313;
+      border: 2px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 12px 10px;
+    }
+    .rail {
+      height: 4px;
+      border-radius: 2px;
+    }
+    .rail-top {
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, transparent, #ff8c0055, #ff8c0099, #ff8c0055, transparent);
+    }
+    .rail-bottom {
+      margin-top: 10px;
+      background: linear-gradient(90deg, transparent, #0055ff33, #0055ff66, #0055ff33, transparent);
+    }
+    .breakers-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    /* ─── Individual breaker ─── */
+    .bk {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bk-body {
+      width: 44px;
+      height: 88px;
+      background: linear-gradient(180deg, #2c2c2c, #353535 40%, #2e2e2e);
+      border: 2px solid #555;
+      border-radius: 4px;
+      position: relative;
+      transition: border-color 0.15s;
+    }
+    .bk:hover .bk-body { border-color: #888; }
+    .bk:active .bk-body { border-color: #aaa; }
+
+    .bk-tag {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 22px;
+      background: #222;
+      border-bottom: 1px solid #3a3a3a;
+      border-radius: 2px 2px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #888;
+      font-weight: bold;
+    }
+    .bk-track {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 28px;
+      width: 14px;
+      bottom: 16px;
+      background: #181818;
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+    }
+    .bk-lever {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 24px;
+      background: linear-gradient(180deg, #d8d8d8, #a8a8a8);
+      border-radius: 3px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.7);
+      transition: top 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      top: 26px; /* OFF: near top */
+      z-index: 2;
+    }
+    .bk.on .bk-lever {
+      top: 44px; /* ON: near bottom */
+      background: linear-gradient(180deg, #e8e8e8, #c0c0c0);
+    }
+    .bk-led {
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2a0000;
+      border: 1px solid #3a0000;
+      transition: all 0.2s;
+    }
+    .bk.on .bk-led {
+      background: #00cc33;
+      border-color: #00ff44;
+      box-shadow: 0 0 4px #00cc33, 0 0 8px #00cc3388;
+    }
+    .bk-label {
+      font-size: 10px;
+      color: #444;
+      letter-spacing: 0.5px;
+    }
+
+    /* ─── Outputs ─── */
+    .outputs {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .out-row {
+      display: flex;
+      align-items: center;
+    }
+    .out-wire {
+      width: 24px;
+      height: 3px;
+      background: linear-gradient(90deg, #0055ff, #0033cc);
+    }
+    .out-display {
+      background: #001200;
+      border: 2px solid #003300;
+      border-left: none;
+      border-radius: 0 3px 3px 0;
+      padding: 10px 14px;
+      width: 124px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .out-display::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,0.12) 3px, rgba(0,0,0,0.12) 4px
+      );
+      pointer-events: none;
+    }
+    .out-sublabel {
+      font-size: 8px;
+      color: #004400;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .out-value {
+      font-size: 28px;
+      color: #009900;
+      text-shadow: 0 0 8px #00cc0055;
+      letter-spacing: 2px;
+      line-height: 1;
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+    .out-unit {
+      font-size: 10px;
+      color: #005500;
+      letter-spacing: 2px;
+      margin-top: 2px;
+    }
+    .out-target {
+      font-size: 8px;
+      color: #333;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    .out-display.correct {
+      background: #001a00;
+      border-color: #005522;
+    }
+    .out-display.correct .out-value {
+      color: #00ff44;
+      text-shadow: 0 0 8px #00ff44, 0 0 16px #00ff44, 0 0 24px #00ff4444;
+    }
+    .out-display.wrong {
+      background: #130000;
+      border-color: #330000;
+    }
+    .out-display.wrong .out-value {
+      color: #cc2200;
+      text-shadow: 0 0 6px #cc220055;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="panel">
+  <div class="screw screw-tl"></div>
+  <div class="screw screw-tr"></div>
+  <div class="screw screw-bl"></div>
+  <div class="screw screw-br"></div>
+
+  <div class="header">
+    <span class="h-title">Painel de Distribuição Elétrica</span>
+    <span class="h-warning">⚠ Perigo · Alta Tensão</span>
+    <button class="h-reset" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="main-row">
+    <!-- Inputs -->
+    <div class="inputs">
+      <div class="input-row">
+        <div class="in-badge">120V</div>
+        <div class="in-wire"></div>
+      </div>
+      <div class="input-row">
+        <div class="in-badge">120V</div>
+        <div class="in-wire"></div>
+      </div>
+    </div>
+
+    <!-- Breakers -->
+    <div class="breakers-box">
+      <div class="rail rail-top"></div>
+      <div class="breakers-row" id="breakersRow"></div>
+      <div class="rail rail-bottom"></div>
+    </div>
+
+    <!-- Outputs -->
+    <div class="outputs">
+      <div class="out-row">
+        <div class="out-wire"></div>
+        <div class="out-display" id="dispA">
+          <div class="out-sublabel">Linha A</div>
+          <div class="out-value" id="valA">120</div>
+          <div class="out-unit">Volts</div>
+          <div class="out-target">alvo: 800V</div>
+        </div>
+      </div>
+      <div class="out-row">
+        <div class="out-wire"></div>
+        <div class="out-display" id="dispB">
+          <div class="out-sublabel">Linha B</div>
+          <div class="out-value" id="valB">120</div>
+          <div class="out-unit">Volts</div>
+          <div class="out-target">alvo: 230V</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /*
+   * Puzzle logic
+   * Base voltage for both lines: 120V
+   * Each switch adds (deltaA, deltaB) when ON
+   * Solution: SW1 (6A), SW3 (16A), SW5 (25A), SW8 (50A) → A=800V, B=230V
+   *
+   * Verification:
+   *   A = 120 + 200 + 150 + 200 + 130 = 800 ✓
+   *   B = 120 +  30 +  20 +  40 +  20 = 230 ✓
+   */
+  const SWITCHES = [
+    { rating: '6A',  deltaA: 200, deltaB:  30 }, // 0 ← solução
+    { rating: '10A', deltaA:  80, deltaB:  50 }, // 1   decoy
+    { rating: '16A', deltaA: 150, deltaB:  20 }, // 2 ← solução
+    { rating: '20A', deltaA: 300, deltaB:  80 }, // 3   decoy
+    { rating: '25A', deltaA: 200, deltaB:  40 }, // 4 ← solução
+    { rating: '32A', deltaA: 250, deltaB:  60 }, // 5   decoy
+    { rating: '40A', deltaA: 100, deltaB:  35 }, // 6   decoy
+    { rating: '50A', deltaA: 130, deltaB:  20 }, // 7 ← solução
+  ];
+
+  const BASE_A = 120, BASE_B = 120;
+  const TARGET_A = 800, TARGET_B = 230;
+
+  let states = new Array(SWITCHES.length).fill(false);
+
+  function build() {
+    const row = document.getElementById('breakersRow');
+    SWITCHES.forEach((sw, i) => {
+      const el = document.createElement('div');
+      el.className = 'bk';
+      el.id = `bk${i}`;
+      el.innerHTML = `
+        <div class="bk-body">
+          <div class="bk-tag">${sw.rating}</div>
+          <div class="bk-track"></div>
+          <div class="bk-lever"></div>
+          <div class="bk-led"></div>
+        </div>
+        <div class="bk-label">SW${i + 1}</div>
+      `;
+      el.addEventListener('click', () => toggle(i));
+      row.appendChild(el);
+    });
+    render();
+  }
+
+  function toggle(i) {
+    states[i] = !states[i];
+    document.getElementById(`bk${i}`).classList.toggle('on', states[i]);
+    render();
+  }
+
+  function render() {
+    let vA = BASE_A, vB = BASE_B;
+    states.forEach((on, i) => {
+      if (on) { vA += SWITCHES[i].deltaA; vB += SWITCHES[i].deltaB; }
+    });
+
+    document.getElementById('valA').textContent = vA;
+    document.getElementById('valB').textContent = vB;
+
+    const dA = document.getElementById('dispA');
+    const dB = document.getElementById('dispB');
+    dA.className = 'out-display ' + (vA === TARGET_A ? 'correct' : 'wrong');
+    dB.className = 'out-display ' + (vB === TARGET_B ? 'correct' : 'wrong');
+  }
+
+  function resetAll() {
+    states = new Array(SWITCHES.length).fill(false);
+    SWITCHES.forEach((_, i) => document.getElementById(`bk${i}`).classList.remove('on'));
+    render();
+  }
+
+  build();
+</script>
+
+</body>
+</html>
